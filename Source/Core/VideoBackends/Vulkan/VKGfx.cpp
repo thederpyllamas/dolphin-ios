@@ -252,6 +252,11 @@ bool VKGfx::BindBackbuffer(const ClearColor& clear_color)
     }
   }
 
+  if (!g_ActiveConfig.bVSyncActive && (res == VK_TIMEOUT || res == VK_NOT_READY))
+  {
+    return false;
+  }
+
   if (res != VK_SUCCESS)
   {
     // Execute cmdbuffer before resizing, as the last frame could still be presenting.

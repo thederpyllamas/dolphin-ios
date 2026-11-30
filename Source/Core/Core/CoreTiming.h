@@ -216,7 +216,11 @@ private:
   DT m_max_variance = {};
   bool m_correct_time_drift = false;
   double m_emulation_speed = 1.0;
+  bool m_custom_frame_cap_enabled = false;
+  int m_custom_frame_cap_fps = 60;
+  double m_cached_vi_refresh_rate = 0.0;
 
+  double GetTargetEmulationSpeed() const;
   bool IsSpeedUnlimited() const;
   void UpdateSpeedLimit(s64 cycle, double new_speed);
   void ResetThrottle(s64 cycle);

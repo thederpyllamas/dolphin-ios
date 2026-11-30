@@ -5,6 +5,8 @@
 
 #include <Metal/Metal.h>
 #include <QuartzCore/QuartzCore.h>
+#include <atomic>
+#include <memory>
 
 #include "VideoCommon/AbstractGfx.h"
 
@@ -80,9 +82,11 @@ private:
   u32 m_texture_counter = 0;
   u32 m_staging_texture_counter = 0;
   std::array<u32, 4> m_shader_counter = {};
+  std::shared_ptr<std::atomic<u32>> m_in_flight_drawables = std::make_shared<std::atomic<u32>>(0);
 
   void CheckForSurfaceChange();
   void CheckForSurfaceResize();
   void SetupSurface();
+  void UpdateLayerSyncSettings();
 };
 }  // namespace Metal

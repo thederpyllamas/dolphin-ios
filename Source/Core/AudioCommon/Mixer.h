@@ -21,6 +21,7 @@ public:
   ~Mixer();
 
   void DoState(PointerWrap& p);
+  void RefreshConfig();
 
   // Called from audio threads
   std::size_t Mix(s16* samples, std::size_t numSamples);
@@ -142,8 +143,6 @@ private:
     StereoPair m_quantization_error;
   };
 
-  void RefreshConfig();
-
   MixerFifo m_dma_mixer{this, FIXED_SAMPLE_RATE_DIVIDEND / 32000, false};
   MixerFifo m_streaming_mixer{this, FIXED_SAMPLE_RATE_DIVIDEND / 48000, false};
   MixerFifo m_wiimote_speaker_mixer{this, FIXED_SAMPLE_RATE_DIVIDEND / 3000, true};
@@ -162,7 +161,7 @@ private:
   bool m_log_dtk_audio = false;
   bool m_log_dsp_audio = false;
 
-  float m_config_emulation_speed;
+  std::atomic<float> m_config_emulation_speed{1.0f};
   bool m_config_fill_audio_gaps;
   int m_config_audio_buffer_ms;
 

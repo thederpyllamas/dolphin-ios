@@ -16,11 +16,14 @@
 #include "Common/Logging/Log.h"
 #include "Common/SPSCQueue.h"
 
+#include "AudioCommon/Mixer.h"
+#include "AudioCommon/SoundStream.h"
 #include "Core/AchievementManager.h"
 #include "Core/CPUThreadConfigCallback.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Core.h"
 #include "Core/HW/SystemTimers.h"
+#include "Core/HW/VideoInterface.h"
 #include "Core/PowerPC/PowerPC.h"
 #include "Core/System.h"
 
@@ -143,15 +146,28 @@ void CoreTimingManager::RefreshConfig()
 
   m_correct_time_drift = Config::Get(Config::MAIN_CORRECT_TIME_DRIFT);
 
-  if (AchievementManager::GetInstance().IsHardcoreModeActive() &&
-      Config::Get(Config::MAIN_EMULATION_SPEED) < 1.0f &&
-      Config::Get(Config::MAIN_EMULATION_SPEED) > 0.0f)
+  m_custom_frame_cap_enabled = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
+  m_custom_frame_cap_fps = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_FPS);
+  m_cached_vi_refresh_rate = m_system.GetVideoInterface().GetTargetRefreshRate();
+
+  const double effective_speed = GetTargetEmulationSpeed();
+  if (AchievementManager::GetInstance().IsHardcoreModeActive() && effective_speed < 1.0 &&
+      effective_speed > 0.0)
   {
-    Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 1.0f);
+    if (m_custom_frame_cap_enabled)
+    {
+      Config::SetCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, false);
+      m_custom_frame_cap_enabled = false;
+    }
+    if (Config::Get(Config::MAIN_EMULATION_SPEED) < 1.0f &&
+        Config::Get(Config::MAIN_EMULATION_SPEED) > 0.0f)
+    {
+      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 1.0f);
+    }
     OSD::AddMessage("Minimum speed is 100% in Hardcore Mode");
   }
 
-  UpdateSpeedLimit(GetTicks(), Config::Get(Config::MAIN_EMULATION_SPEED));
+  UpdateSpeedLimit(GetTicks(), GetTargetEmulationSpeed());
 
   m_use_precision_timer = Config::Get(Config::MAIN_PRECISION_FRAME_TIMING);
 }
@@ -381,6 +397,19 @@ TimePoint CoreTimingManager::CalculateTargetHostTimeInternal(s64 target_cycle)
          Clock::duration{std::chrono::seconds{elapsed_cycles}} / m_throttle_adj_clock_per_sec;
 }
 
+double CoreTimingManager::GetTargetEmulationSpeed() const
+{
+  if (!m_custom_frame_cap_enabled)
+    return Config::Get(Config::MAIN_EMULATION_SPEED);
+
+  if (m_custom_frame_cap_fps <= 0)
+    return 0.0;
+
+  const double vi_refresh = m_system.GetVideoInterface().GetTargetRefreshRate();
+  const double base_hz = vi_refresh > 0.0 ? vi_refresh : 60.0;
+  return static_cast<double>(m_custom_frame_cap_fps) / base_hz;
+}
+
 bool CoreTimingManager::IsSpeedUnlimited() const
 {
   return m_throttle_adj_clock_per_sec == 0 || Core::GetIsThrottlerTempDisabled();
@@ -422,6 +451,21 @@ void CoreTimingManager::SleepUntil(TimePoint time_point)
 
 void CoreTimingManager::Throttle(const s64 target_cycle)
 {
+  if (m_custom_frame_cap_enabled && m_custom_frame_cap_fps > 0)
+  {
+    const double vi_refresh = m_system.GetVideoInterface().GetTargetRefreshRate();
+    if (vi_refresh > 0.0 && vi_refresh != m_cached_vi_refresh_rate)
+    {
+      m_cached_vi_refresh_rate = vi_refresh;
+      UpdateSpeedLimit(target_cycle, static_cast<double>(m_custom_frame_cap_fps) / vi_refresh);
+      if (auto* sound_stream = m_system.GetSoundStream())
+      {
+        if (auto* mixer = sound_stream->GetMixer())
+          mixer->RefreshConfig();
+      }
+    }
+  }
+
   if (IsSpeedUnlimited())
   {
     ResetThrottle(target_cycle);

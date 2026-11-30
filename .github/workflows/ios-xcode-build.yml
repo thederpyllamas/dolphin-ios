@@ -1,0 +1,70 @@
+name: iOS Xcode Build
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    env:
+      XCODE_COMMON_BUILD_ARGS: >-
+        -project Source/iOS/App/DolphiniOS.xcodeproj
+        -derivedDataPath "${{ github.workspace }}/build-Xcode"
+        -sdk iphoneos
+        -destination "generic/platform=iOS"
+        DOL_PBID_ORGANIZATION_IDENTIFIER="me.oatmealdome"
+        DOL_BUILD_SOURCE="development"
+        CODE_SIGNING_ALLOWED="NO"
+        CODE_SIGNING_REQUIRED="NO"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          brew install cmake ninja bartycrouch
+
+      - name: Archive iOS App (Non-Jailbroken & TrollStore)
+        run: |
+          rm -rf "${{ github.workspace }}/archives"
+          mkdir -p "${{ github.workspace }}/archives"
+          xcodebuild archive \
+            -archivePath "${{ github.workspace }}/archives/NonJailbroken.xcarchive" \
+            -configuration "Release (Non-Jailbroken)" \
+            -scheme "DiOS (NJB)" \
+            ${{ env.XCODE_COMMON_BUILD_ARGS }}
+          xcodebuild archive \
+            -archivePath "${{ github.workspace }}/archives/TrollStore.xcarchive" \
+            -configuration "Release (TrollStore)" \
+            -scheme "DiOS (JB)" \
+            ${{ env.XCODE_COMMON_BUILD_ARGS }}
+
+      - name: Package IPA / TIPA (Ad-hoc signed)
+        run: |
+          mkdir -p "${{ github.workspace }}/products"
+          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateIpa.sh" \
+            "${{ github.workspace }}/archives/NonJailbroken.xcarchive/Products/Applications/DolphiniOS.app" \
+            "-" \
+            "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Public.entitlements" \
+            "${{ github.workspace }}/products/DolphiniOS-NonJailbroken.ipa"
+          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateIpa.sh" \
+            "${{ github.workspace }}/archives/TrollStore.xcarchive/Products/Applications/DolphiniOS.app" \
+            "-" \
+            "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" \
+            "${{ github.workspace }}/products/DolphiniOS-TrollStore.tipa"
+
+      - name: Upload iOS Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DolphiniOS-iOS
+          path: |
+            products/DolphiniOS-NonJailbroken.ipa
+            products/DolphiniOS-TrollStore.tipa

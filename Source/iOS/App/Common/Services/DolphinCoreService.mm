@@ -20,6 +20,9 @@
 
 #import "UICommon/UICommon.h"
 
+#import "VideoCommon/AbstractGfx.h"
+#import "VideoCommon/Fifo.h"
+
 #import "DolphiniOS-Swift.h"
 #import "EmulationCoordinator.h"
 #import "FastmemManager.h"
@@ -28,7 +31,9 @@
 #import "LocalizationUtil.h"
 #import "MsgAlertManager.h"
 
-@implementation DolphinCoreService
+@implementation DolphinCoreService {
+  bool _gpuPausedForBackground;
+}
 
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary<UIApplicationLaunchOptionsKey,id>*)launchOptions {
   Core::DeclareAsHostThread();
@@ -75,8 +80,17 @@
   DOLHostQueueRunSync(^{
     auto& system = Core::System::GetInstance();
     
-    if (Core::IsRunning(system) && ![EmulationCoordinator shared].userRequestedPause) {
-      Core::SetState(system, Core::State::Running);
+    if (Core::IsRunning(system)) {
+      if (self->_gpuPausedForBackground) {
+        system.GetFifo().PauseAndLock(false, true);
+        self->_gpuPausedForBackground = false;
+      }
+      
+      if (![EmulationCoordinator shared].userRequestedPause) {
+        Core::SetState(system, Core::State::Running);
+      }
+    } else {
+      self->_gpuPausedForBackground = false;
     }
   });
 }
@@ -85,11 +99,37 @@
   DOLHostQueueRunSync(^{
     auto& system = Core::System::GetInstance();
     
-    if (Core::IsRunning(system) && ![EmulationCoordinator shared].userRequestedPause) {
-      Core::SetState(system, Core::State::Paused);
+    if (Core::IsRunning(system)) {
+      if (![EmulationCoordinator shared].userRequestedPause) {
+        Core::SetState(system, Core::State::Paused);
+      }
+      
+      if (!self->_gpuPausedForBackground) {
+        system.GetFifo().PauseAndLock(true, false);
+        if (g_gfx) {
+          g_gfx->WaitForGPUIdle();
+        }
+        self->_gpuPausedForBackground = true;
+      }
     }
     
     // Write out the configuration in case we don't get a chance later
+    Config::Save();
+  });
+}
+
+- (void)applicationDidEnterBackground:(UIApplication*)application {
+  DOLHostQueueRunSync(^{
+    auto& system = Core::System::GetInstance();
+    
+    if (Core::IsRunning(system) && !self->_gpuPausedForBackground) {
+      system.GetFifo().PauseAndLock(true, false);
+      if (g_gfx) {
+        g_gfx->WaitForGPUIdle();
+      }
+      self->_gpuPausedForBackground = true;
+    }
+    
     Config::Save();
   });
 }

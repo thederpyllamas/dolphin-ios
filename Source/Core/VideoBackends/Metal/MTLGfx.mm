@@ -21,9 +21,7 @@
 Metal::Gfx::Gfx(MRCOwned<CAMetalLayer*> layer) : m_layer(std::move(layer))
 {
   UpdateActiveConfig();
-#ifndef IPHONEOS
-  [m_layer setDisplaySyncEnabled:g_ActiveConfig.bVSyncActive];
-#endif
+  UpdateLayerSyncSettings();
 
   SetupSurface();
   g_state_tracker->FlushEncoders();
@@ -289,10 +287,8 @@ void Metal::Gfx::OnConfigChanged(u32 bits)
 {
   AbstractGfx::OnConfigChanged(bits);
 
-#ifndef IPHONEOS
   if (bits & CONFIG_CHANGE_BIT_VSYNC)
-    [m_layer setDisplaySyncEnabled:g_ActiveConfig.bVSyncActive];
-#endif
+    UpdateLayerSyncSettings();
 
   if (bits & CONFIG_CHANGE_BIT_ANISOTROPY)
   {
@@ -457,10 +453,30 @@ bool Metal::Gfx::BindBackbuffer(const ClearColor& clear_color)
   {
     CheckForSurfaceChange();
     CheckForSurfaceResize();
+
+    if (!g_ActiveConfig.bVSyncActive)
+    {
+      // Software mailbox drop when Display Sync is off: avoid blocking on nextDrawable
+      // if GPU frames are already in flight waiting on scanout.
+      constexpr u32 max_in_flight = 2;
+      if (m_in_flight_drawables->load(std::memory_order_acquire) >= max_in_flight)
+      {
+        m_backbuffer->UpdateBackbufferTexture(nullptr);
+        m_drawable = nullptr;
+        return false;
+      }
+    }
+
     m_drawable = MRCRetain([m_layer nextDrawable]);
+    if (!m_drawable)
+    {
+      m_backbuffer->UpdateBackbufferTexture(nullptr);
+      return false;
+    }
+
     m_backbuffer->UpdateBackbufferTexture([m_drawable texture]);
     SetAndClearFramebuffer(m_backbuffer.get(), clear_color);
-    return m_drawable != nullptr;
+    return true;
   }
 }
 
@@ -471,17 +487,27 @@ void Metal::Gfx::PresentBackbuffer()
     g_state_tracker->EndRenderPass();
     if (m_drawable)
     {
-      // PresentDrawable refuses to allow Dolphin to present faster than the display's refresh rate
-      // when windowed (or fullscreen with vsync enabled, but that's more understandable).
-      // On the other hand, it helps Xcode's GPU captures start and stop on frame boundaries
-      // which is convenient.  Put it here as a default-off config, which we can override in Xcode.
-      // It also seems to improve frame pacing, so enable it by default with vsync
-      if (g_ActiveConfig.iUsePresentDrawable == TriState::On ||
-          (g_ActiveConfig.iUsePresentDrawable == TriState::Auto && g_ActiveConfig.bVSyncActive))
-        [g_state_tracker->GetRenderCmdBuf() presentDrawable:m_drawable];
-      else
-        [g_state_tracker->GetRenderCmdBuf()
-            addScheduledHandler:[drawable = std::move(m_drawable)](id) { [drawable present]; }];
+      id<MTLCommandBuffer> cmdbuf = g_state_tracker->GetRenderCmdBuf();
+      if (cmdbuf)
+      {
+        m_in_flight_drawables->fetch_add(1, std::memory_order_acq_rel);
+        [cmdbuf addCompletedHandler:[in_flight = m_in_flight_drawables](id<MTLCommandBuffer>) {
+          in_flight->fetch_sub(1, std::memory_order_acq_rel);
+        }];
+
+        // PresentDrawable refuses to allow Dolphin to present faster than the display's refresh rate
+        // when windowed (or fullscreen with vsync enabled, but that's more understandable).
+        // On the other hand, it helps Xcode's GPU captures start and stop on frame boundaries
+        // which is convenient.  Put it here as a default-off config, which we can override in Xcode.
+        // It also seems to improve frame pacing, so enable it by default with vsync
+        if (g_ActiveConfig.iUsePresentDrawable == TriState::On ||
+            (g_ActiveConfig.iUsePresentDrawable == TriState::Auto && g_ActiveConfig.bVSyncActive))
+          [cmdbuf presentDrawable:m_drawable];
+        else
+          [cmdbuf addScheduledHandler:[drawable = std::move(m_drawable)](id) {
+            [drawable present];
+          }];
+      }
       m_backbuffer->UpdateBackbufferTexture(nullptr);
       m_drawable = nullptr;
     }
@@ -489,11 +515,25 @@ void Metal::Gfx::PresentBackbuffer()
   }
 }
 
+void Metal::Gfx::UpdateLayerSyncSettings()
+{
+  if (!m_layer)
+    return;
+
+#if !TARGET_OS_IOS && !defined(IPHONEOS)
+  [m_layer setDisplaySyncEnabled:g_ActiveConfig.bVSyncActive];
+#endif
+
+  if (@available(iOS 11.0, macOS 10.13, *))
+    [m_layer setAllowsNextDrawableTimeout:g_ActiveConfig.bVSyncActive];
+}
+
 void Metal::Gfx::CheckForSurfaceChange()
 {
   if (!g_presenter->SurfaceChangedTestAndClear())
     return;
   m_layer = MRCRetain(static_cast<CAMetalLayer*>(g_presenter->GetNewSurfaceHandle()));
+  UpdateLayerSyncSettings();
   SetupSurface();
 }
 

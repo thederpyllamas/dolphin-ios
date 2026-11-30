@@ -519,14 +519,18 @@ void SwapChain::DestroySwapChain()
 
 VkResult SwapChain::AcquireNextImage()
 {
-  VkResult res = vkAcquireNextImageKHR(g_vulkan_context->GetDevice(), m_swap_chain, UINT64_MAX,
+  const uint64_t timeout = m_vsync_enabled ? UINT64_MAX : 0;
+  VkResult res = vkAcquireNextImageKHR(g_vulkan_context->GetDevice(), m_swap_chain, timeout,
                                        g_command_buffer_mgr->GetCurrentCommandBufferSemaphore(),
                                        VK_NULL_HANDLE, &m_current_swap_chain_image_index);
-  m_current_swap_chain_image_is_valid = res >= 0;
+  m_current_swap_chain_image_is_valid = (res == VK_SUCCESS || res == VK_SUBOPTIMAL_KHR);
   if (IsCurrentImageValid())
     g_command_buffer_mgr->MarkCurrentCommandBufferSemaphoreUsed();
-  if (res != VK_SUCCESS && res != VK_ERROR_OUT_OF_DATE_KHR && res != VK_SUBOPTIMAL_KHR)
+  if (res != VK_SUCCESS && res != VK_ERROR_OUT_OF_DATE_KHR && res != VK_SUBOPTIMAL_KHR &&
+      res != VK_TIMEOUT && res != VK_NOT_READY)
+  {
     LOG_VULKAN_ERROR(res, "vkAcquireNextImageKHR failed: ");
+  }
 
   return res;
 }

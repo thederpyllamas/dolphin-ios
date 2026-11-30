@@ -8,6 +8,7 @@
 #import "Common/IOFile.h"
 
 #import "Core/ConfigManager.h"
+#import "Core/Config/GraphicsSettings.h"
 #import "Core/Config/iOSSettings.h"
 #import "Core/Config/MainSettings.h"
 #import "Core/Config/WiimoteSettings.h"
@@ -211,7 +212,75 @@ typedef NS_ENUM(NSInteger, DOLEmulationVisibleTouchPad) {
   UIAction* selectedSlotElement = (UIAction*)[stateSlotActions objectAtIndex:Config::GetBase(Config::MAIN_SELECTED_STATE_SLOT) - 1];
   selectedSlotElement.state = UIMenuElementStateOn;
   
+  NSMutableArray<UIMenuElement*>* performanceActions = [[NSMutableArray alloc] init];
+
+  UIAction* displaySyncAction = [UIAction actionWithTitle:@"Display Sync (V-Sync)" image:[UIImage systemImageNamed:@"display"] identifier:nil handler:^(UIAction*) {
+    const bool newValue = !Config::Get(Config::GFX_VSYNC);
+    Config::SetBaseOrCurrent(Config::GFX_VSYNC, newValue);
+    Config::Save();
+    [self recreateMenu];
+  }];
+  displaySyncAction.state = Config::Get(Config::GFX_VSYNC) ? UIMenuElementStateOn : UIMenuElementStateOff;
+  [performanceActions addObject:displaySyncAction];
+
+  UIAction* customFrameCapAction = [UIAction actionWithTitle:@"Custom Framecap" image:[UIImage systemImageNamed:@"speedometer"] identifier:nil handler:^(UIAction*) {
+    const bool newValue = !Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
+    Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, newValue);
+    Config::Save();
+    [self recreateMenu];
+  }];
+  customFrameCapAction.state = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED) ? UIMenuElementStateOn : UIMenuElementStateOff;
+  [performanceActions addObject:customFrameCapAction];
+
+  const int currentTargetFps = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_FPS);
+  NSString* currentFpsTitle = currentTargetFps <= 0
+                                  ? [NSString stringWithFormat:@"Target FPS (%@)", DOLCoreLocalizedString(@"Unlimited")]
+                                  : [NSString stringWithFormat:@"Target FPS (%d)", currentTargetFps];
+
+  NSMutableArray<UIMenuElement*>* fpsActions = [[NSMutableArray alloc] init];
+  NSArray<NSNumber*>* fpsPresets = @[@0, @30, @40, @45, @50, @60, @90, @120];
+  for (NSNumber* preset in fpsPresets) {
+    const int fps = [preset intValue];
+    NSString* title = fps == 0 ? DOLCoreLocalizedString(@"Unlimited") : [NSString stringWithFormat:@"%d FPS", fps];
+    UIAction* fpsAction = [UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction*) {
+      Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_FPS, fps);
+      Config::Save();
+      [self recreateMenu];
+    }];
+    fpsAction.state = (currentTargetFps == fps) ? UIMenuElementStateOn : UIMenuElementStateOff;
+    [fpsActions addObject:fpsAction];
+  }
+
+  [fpsActions addObject:[UIAction actionWithTitle:@"Custom..." image:nil identifier:nil handler:^(UIAction*) {
+    UIAlertController* alert = [UIAlertController alertControllerWithTitle:@"Custom Target FPS"
+                                                                   message:@"Enter 0 for Unlimited, or 15–120 FPS."
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField* textField) {
+      textField.keyboardType = UIKeyboardTypeNumberPad;
+      textField.text = [NSString stringWithFormat:@"%d", Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_FPS)];
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:DOLCoreLocalizedString(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:DOLCoreLocalizedString(@"OK") style:UIAlertActionStyleDefault handler:^(UIAlertAction*) {
+      NSInteger value = [alert.textFields.firstObject.text integerValue];
+      if (value <= 0) {
+        value = 0;
+      } else if (value < 15) {
+        value = 15;
+      } else if (value > 120) {
+        value = 120;
+      }
+      Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_FPS, (int)value);
+      Config::Save();
+      [self recreateMenu];
+    }]];
+    [self presentViewController:alert animated:true completion:nil];
+  }]];
+
+  UIMenu* targetFpsMenu = [UIMenu menuWithTitle:currentFpsTitle image:[UIImage systemImageNamed:@"gauge.with.needle"] identifier:nil options:0 children:fpsActions];
+  [performanceActions addObject:targetFpsMenu];
+
   NSMutableArray<UIMenuElement*>* menuItems = [[NSMutableArray alloc] init];
+  [menuItems addObject:[UIMenu menuWithTitle:@"Performance" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:performanceActions]];
   [menuItems addObject:[UIMenu menuWithTitle:DOLCoreLocalizedString(@"Controllers") image:nil identifier:nil options:UIMenuOptionsDisplayInline children:controllerActions]];
   [menuItems addObject:[UIMenu menuWithTitle:DOLCoreLocalizedString(@"Save State") image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[
     [UIMenu menuWithTitle:DOLCoreLocalizedString(@"Select State Slot") image:nil identifier:nil options:0 children:stateSlotActions],

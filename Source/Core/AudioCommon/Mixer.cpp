@@ -15,6 +15,7 @@
 #include "Common/Swap.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Core.h"
+#include "Core/HW/VideoInterface.h"
 #include "Core/System.h"
 
 static u32 DPL2QualityToFrameBlockSize(AudioCommon::DPL2Quality quality)
@@ -70,7 +71,7 @@ void Mixer::MixerFifo::Mix(s16* samples, std::size_t num_samples)
   double in_sample_rate =
       static_cast<double>(FIXED_SAMPLE_RATE_DIVIDEND) / m_input_sample_rate_divisor;
 
-  const double emulation_speed = m_mixer->m_config_emulation_speed;
+  const double emulation_speed = m_mixer->m_config_emulation_speed.load(std::memory_order_relaxed);
   if (0 < emulation_speed && emulation_speed != 1.0)
     in_sample_rate *= emulation_speed;
 
@@ -429,7 +430,26 @@ void Mixer::StopLogDSPAudio()
 
 void Mixer::RefreshConfig()
 {
-  m_config_emulation_speed = Config::Get(Config::MAIN_EMULATION_SPEED);
+  if (Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED))
+  {
+    const int target_fps = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_FPS);
+    if (target_fps <= 0)
+    {
+      m_config_emulation_speed.store(0.0f, std::memory_order_relaxed);
+    }
+    else
+    {
+      const double vi_hz = Core::System::GetInstance().GetVideoInterface().GetTargetRefreshRate();
+      const double base_hz = vi_hz > 0.0 ? vi_hz : 60.0;
+      m_config_emulation_speed.store(static_cast<float>(target_fps / base_hz),
+                                     std::memory_order_relaxed);
+    }
+  }
+  else
+  {
+    m_config_emulation_speed.store(Config::Get(Config::MAIN_EMULATION_SPEED),
+                                   std::memory_order_relaxed);
+  }
   m_config_fill_audio_gaps = Config::Get(Config::MAIN_AUDIO_FILL_GAPS);
   m_config_audio_buffer_ms = Config::Get(Config::MAIN_AUDIO_BUFFER_SIZE);
 }

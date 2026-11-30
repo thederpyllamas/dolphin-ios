@@ -23,6 +23,7 @@
   
   [self.aspectRatioCell registerSetting:Config::GFX_ASPECT_RATIO];
   [self.vsyncCell registerSetting:Config::GFX_VSYNC];
+  self.vsyncCell.boolLabel.text = @"Display Sync (V-Sync)";
   [self.shaderModeCell registerSetting:Config::GFX_SHADER_COMPILATION_MODE];
   [self.shaderCompileCell registerSetting:Config::GFX_WAIT_FOR_SHADERS_BEFORE_STARTING];
 }
@@ -118,10 +119,10 @@
                     "window size.<br><br><dolphin_emphasis>If unsure, select Auto.</dolphin_emphasis>";
           break;
         case 2:
-          message = @"Waits for vertical blanks in order to prevent tearing.<br><br>Decreases performance "
-                    "if emulation speed is below 100%.<br><br><dolphin_emphasis>If unsure, leave "
-                    "this "
-                    "unchecked.</dolphin_emphasis>";
+          message = @"Synchronizes frame presentation to the display's vertical refresh (V-Sync).<br><br>"
+                    "Disabling Display Sync decouples emulation pacing from the iOS display refresh "
+                    "rate by dropping redundant frames instead of blocking on presentation.<br><br>"
+                    "<dolphin_emphasis>If unsure, leave this unchecked.</dolphin_emphasis>";
           break;
       }
       break;

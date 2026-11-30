@@ -219,6 +219,9 @@ const Info<bool> MAIN_FPRF{{System::Main, "Core", "FPRF"}, false};
 const Info<bool> MAIN_ACCURATE_NANS{{System::Main, "Core", "AccurateNaNs"}, false};
 const Info<bool> MAIN_DISABLE_ICACHE{{System::Main, "Core", "DisableICache"}, false};
 const Info<float> MAIN_EMULATION_SPEED{{System::Main, "Core", "EmulationSpeed"}, 1.0f};
+const Info<bool> MAIN_CUSTOM_FRAME_CAP_ENABLED{{System::Main, "Core", "CustomFrameCapEnabled"},
+                                               false};
+const Info<int> MAIN_CUSTOM_FRAME_CAP_FPS{{System::Main, "Core", "CustomFrameCapFPS"}, 60};
 #if defined(ANDROID)
 // Currently disabled by default on Android for concern of increased power usage while on battery.
 // It is also not yet exposed in the UI on Android.
