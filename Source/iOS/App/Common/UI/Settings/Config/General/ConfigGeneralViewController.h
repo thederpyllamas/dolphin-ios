@@ -13,9 +13,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (weak, nonatomic) IBOutlet DOLSwitch* cheatsSwitch;
 @property (weak, nonatomic) IBOutlet DOLSwitch* mismatchedRegionSwitch;
 @property (weak, nonatomic) IBOutlet DOLSwitch* changeDiscsSwitch;
+@property (weak, nonatomic) IBOutlet DOLSwitch* speedLimitSwitch;
+@property (weak, nonatomic) IBOutlet UITableViewCell* speedLimitCell;
 @property (weak, nonatomic) IBOutlet UILabel* speedLimitLabel;
 @property (weak, nonatomic) IBOutlet UILabel* regionLabel;
 @property (weak, nonatomic) IBOutlet DOLSwitch* customFrameCapSwitch;
+@property (weak, nonatomic) IBOutlet UITableViewCell* targetFpsCell;
 @property (weak, nonatomic) IBOutlet UILabel* targetFpsLabel;
 
 @end

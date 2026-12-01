@@ -447,8 +447,10 @@ void Mixer::RefreshConfig()
   }
   else
   {
-    m_config_emulation_speed.store(Config::Get(Config::MAIN_EMULATION_SPEED),
-                                   std::memory_order_relaxed);
+    const float speed = Config::Get(Config::MAIN_SPEED_LIMIT_ENABLED) ?
+                            Config::Get(Config::MAIN_EMULATION_SPEED) :
+                            0.0f;
+    m_config_emulation_speed.store(speed, std::memory_order_relaxed);
   }
   m_config_fill_audio_gaps = Config::Get(Config::MAIN_AUDIO_FILL_GAPS);
   m_config_audio_buffer_ms = Config::Get(Config::MAIN_AUDIO_BUFFER_SIZE);

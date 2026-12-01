@@ -226,6 +226,9 @@ typedef NS_ENUM(NSInteger, DOLEmulationVisibleTouchPad) {
   UIAction* customFrameCapAction = [UIAction actionWithTitle:@"Custom Framecap" image:[UIImage systemImageNamed:@"speedometer"] identifier:nil handler:^(UIAction*) {
     const bool newValue = !Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
     Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, newValue);
+    if (newValue) {
+      Config::SetBaseOrCurrent(Config::MAIN_SPEED_LIMIT_ENABLED, false);
+    }
     Config::Save();
     [self recreateMenu];
   }];

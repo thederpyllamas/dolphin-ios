@@ -28,6 +28,9 @@
   self.changeDiscsSwitch.on = Config::Get(Config::MAIN_AUTO_DISC_CHANGE);
   [self.changeDiscsSwitch addValueChangedTarget:self action:@selector(changeDiscsChanged)];
 
+  self.speedLimitSwitch.on = Config::Get(Config::MAIN_SPEED_LIMIT_ENABLED);
+  [self.speedLimitSwitch addValueChangedTarget:self action:@selector(speedLimitSwitchChanged)];
+
   self.customFrameCapSwitch.on = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
   [self.customFrameCapSwitch addValueChangedTarget:self action:@selector(customFrameCapChanged)];
 }
@@ -63,13 +66,56 @@
   }
   
   self.regionLabel.text = DOLCoreLocalizedString(region);
-  self.customFrameCapSwitch.on = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
   self.targetFpsLabel.text = [self formattedTargetFps];
+  [self updateFrameRateControlStates];
+}
+
+- (void)updateFrameRateControlStates {
+  bool speedLimitEnabled = Config::Get(Config::MAIN_SPEED_LIMIT_ENABLED);
+  const bool customFrameCapEnabled = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
+
+  if (speedLimitEnabled && customFrameCapEnabled) {
+    speedLimitEnabled = false;
+    Config::SetBaseOrCurrent(Config::MAIN_SPEED_LIMIT_ENABLED, false);
+  }
+
+  self.speedLimitSwitch.on = speedLimitEnabled;
+  self.customFrameCapSwitch.on = customFrameCapEnabled;
+
+  // Mutual exclusion: enabling one greys out and disables the other.
+  self.speedLimitSwitch.enabled = !customFrameCapEnabled;
+  self.speedLimitSwitch.superview.alpha = customFrameCapEnabled ? 0.4f : 1.0f;
+
+  const bool speedRowEnabled = speedLimitEnabled && !customFrameCapEnabled;
+  self.speedLimitCell.userInteractionEnabled = speedRowEnabled;
+  self.speedLimitCell.contentView.alpha = speedRowEnabled ? 1.0f : 0.4f;
+
+  self.customFrameCapSwitch.enabled = !speedLimitEnabled;
+  self.customFrameCapSwitch.superview.alpha = speedLimitEnabled ? 0.4f : 1.0f;
+
+  const bool fpsRowEnabled = customFrameCapEnabled && !speedLimitEnabled;
+  self.targetFpsCell.userInteractionEnabled = fpsRowEnabled;
+  self.targetFpsCell.contentView.alpha = fpsRowEnabled ? 1.0f : 0.4f;
+}
+
+- (void)speedLimitSwitchChanged {
+  const bool enabled = self.speedLimitSwitch.on;
+  Config::SetBaseOrCurrent(Config::MAIN_SPEED_LIMIT_ENABLED, enabled);
+  if (enabled && Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED)) {
+    Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, false);
+  }
+  Config::Save();
+  [self updateFrameRateControlStates];
 }
 
 - (void)customFrameCapChanged {
-  Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, self.customFrameCapSwitch.on);
+  const bool enabled = self.customFrameCapSwitch.on;
+  Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, enabled);
+  if (enabled && Config::Get(Config::MAIN_SPEED_LIMIT_ENABLED)) {
+    Config::SetBaseOrCurrent(Config::MAIN_SPEED_LIMIT_ENABLED, false);
+  }
   Config::Save();
+  [self updateFrameRateControlStates];
 }
 
 - (NSString*)formattedTargetFps {
@@ -143,9 +189,7 @@
   if (indexPath.section == 2 && indexPath.row == 1) {
     [tableView deselectRowAtIndexPath:indexPath animated:true];
     [self presentTargetFpsPickerFromIndexPath:indexPath];
-    return;
   }
-  [super tableView:tableView didSelectRowAtIndexPath:indexPath];
 }
 
 - (void)dualCoreChanged {

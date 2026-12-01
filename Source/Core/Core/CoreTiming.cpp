@@ -400,7 +400,11 @@ TimePoint CoreTimingManager::CalculateTargetHostTimeInternal(s64 target_cycle)
 double CoreTimingManager::GetTargetEmulationSpeed() const
 {
   if (!m_custom_frame_cap_enabled)
-    return Config::Get(Config::MAIN_EMULATION_SPEED);
+  {
+    return Config::Get(Config::MAIN_SPEED_LIMIT_ENABLED) ?
+               Config::Get(Config::MAIN_EMULATION_SPEED) :
+               0.0;
+  }
 
   if (m_custom_frame_cap_fps <= 0)
     return 0.0;

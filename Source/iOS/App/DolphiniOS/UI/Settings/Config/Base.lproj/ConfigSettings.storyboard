@@ -301,6 +301,33 @@
                                             </constraints>
                                         </tableViewCellContentView>
                                     </tableViewCell>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" id="sLm-01-cel">
+                                        <rect key="frame" x="16" y="261.5" width="343" height="51.5"/>
+                                        <autoresizingMask key="autoresizingMask"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="sLm-01-cel" id="sLm-02-cnt">
+                                            <rect key="frame" x="0.0" y="0.0" width="343" height="51.5"/>
+                                            <autoresizingMask key="autoresizingMask"/>
+                                            <subviews>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Enable Speed Limit" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumScaleFactor="0.5" translatesAutoresizingMaskIntoConstraints="NO" id="sLm-03-lbl">
+                                                    <rect key="frame" x="16" y="15" width="242" height="21.5"/>
+                                                    <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                                    <nil key="textColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                                <switch opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="750" verticalHuggingPriority="750" horizontalCompressionResistancePriority="751" contentHorizontalAlignment="center" contentVerticalAlignment="center" on="YES" translatesAutoresizingMaskIntoConstraints="NO" id="sLm-04-swt" customClass="DOLUIKitSwitch">
+                                                    <rect key="frame" x="266" y="12" width="63" height="28"/>
+                                                </switch>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstItem="sLm-04-swt" firstAttribute="centerY" secondItem="sLm-02-cnt" secondAttribute="centerY" id="sLm-05-c01"/>
+                                                <constraint firstItem="sLm-04-swt" firstAttribute="leading" secondItem="sLm-03-lbl" secondAttribute="trailing" constant="8" id="sLm-06-c02"/>
+                                                <constraint firstItem="sLm-03-lbl" firstAttribute="top" secondItem="sLm-02-cnt" secondAttribute="topMargin" id="sLm-07-c03"/>
+                                                <constraint firstAttribute="trailingMargin" secondItem="sLm-04-swt" secondAttribute="trailing" id="sLm-08-c04"/>
+                                                <constraint firstItem="sLm-03-lbl" firstAttribute="leading" secondItem="sLm-02-cnt" secondAttribute="leadingMargin" id="sLm-09-c05"/>
+                                                <constraint firstAttribute="bottomMargin" secondItem="sLm-03-lbl" secondAttribute="bottom" id="sLm-10-c06"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="default" accessoryType="disclosureIndicator" indentationWidth="10" id="Woo-n6-klf">
                                         <rect key="frame" x="16" y="261.5" width="343" height="51.5"/>
                                         <autoresizingMask key="autoresizingMask"/>
@@ -452,7 +479,10 @@
                         <outlet property="dualCoreSwitch" destination="vet-Xu-j5s" id="khd-D9-mHL"/>
                         <outlet property="mismatchedRegionSwitch" destination="7Qq-58-BXb" id="Ps2-qU-lhO"/>
                         <outlet property="regionLabel" destination="d8e-ou-2Fp" id="8S6-WD-gaR"/>
+                        <outlet property="speedLimitCell" destination="Woo-n6-klf" id="sLm-11-out"/>
                         <outlet property="speedLimitLabel" destination="yFY-lJ-VTt" id="Pb9-0s-LGh"/>
+                        <outlet property="speedLimitSwitch" destination="sLm-04-swt" id="sLm-12-out"/>
+                        <outlet property="targetFpsCell" destination="cFc-12-cel" id="cFc-25-out"/>
                         <outlet property="targetFpsLabel" destination="cFc-15-val" id="cFc-24-out"/>
                     </connections>
                 </tableViewController>
