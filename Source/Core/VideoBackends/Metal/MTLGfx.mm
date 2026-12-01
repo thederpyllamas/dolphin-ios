@@ -457,8 +457,8 @@ bool Metal::Gfx::BindBackbuffer(const ClearColor& clear_color)
     if (!g_ActiveConfig.bVSyncActive)
     {
       // Software mailbox drop when Display Sync is off: avoid blocking on nextDrawable
-      // if GPU frames are already in flight waiting on scanout.
-      constexpr u32 max_in_flight = 2;
+      // or queuing multiple backbuffer frames when GPU-bound.
+      constexpr u32 max_in_flight = 1;
       if (m_in_flight_drawables->load(std::memory_order_acquire) >= max_in_flight)
       {
         m_backbuffer->UpdateBackbufferTexture(nullptr);
