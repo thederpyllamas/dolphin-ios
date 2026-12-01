@@ -23,6 +23,17 @@ jobs:
         run: |
           brew install cmake ninja bartycrouch
 
+      - name: Select Xcode & Asset Icon Fallback
+        run: |
+          XCODE_26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | head -n 1 || true)
+          if [ -n "$XCODE_26" ]; then
+            sudo xcode-select -s "$XCODE_26"
+            echo "XCODE_ICON_ARGS=" >> $GITHUB_ENV
+          else
+            # Xcode 16.x does not support Xcode 26 .icon (AppIcon_Glass) bundles.
+            echo 'XCODE_ICON_ARGS=DOL_APP_ICON_ASSET_NAME="AppIconBeta"' >> $GITHUB_ENV
+          fi
+
       - name: Set Schema
         run: |
           echo "XCODE_CONFIGURATION_NJB=Release (Non-Jailbroken)" >> $GITHUB_ENV
@@ -32,8 +43,8 @@ jobs:
         run: |
           rm -rf "${{ github.workspace }}/archives" || true
           mkdir -p "${{ github.workspace }}/archives"
-          xcodebuild archive -archivePath "${{ github.workspace }}/archives/NonJailbroken.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_NJB }}" -scheme "DiOS (NJB)" ${{ env.XCODE_COMMON_BUILD_ARGS }}
-          xcodebuild archive -archivePath "${{ github.workspace }}/archives/TrollStore.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_TS }}" -scheme "DiOS (JB)" ${{ env.XCODE_COMMON_BUILD_ARGS }}
+          xcodebuild archive -archivePath "${{ github.workspace }}/archives/NonJailbroken.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_NJB }}" -scheme "DiOS (NJB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} ${{ env.XCODE_ICON_ARGS }}
+          xcodebuild archive -archivePath "${{ github.workspace }}/archives/TrollStore.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_TS }}" -scheme "DiOS (JB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} ${{ env.XCODE_ICON_ARGS }}
 
       - name: Build IPA Files
         run: |
