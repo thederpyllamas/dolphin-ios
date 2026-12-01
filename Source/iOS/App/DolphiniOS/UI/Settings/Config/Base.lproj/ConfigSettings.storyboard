@@ -375,6 +375,68 @@
                                     </tableViewCell>
                                 </cells>
                             </tableViewSection>
+                            <tableViewSection headerTitle="Custom Framecap" footerTitle="When enabled, overrides Speed Limit using the target FPS (or Unlimited at 0)." id="cFc-01-sec">
+                                <cells>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" id="cFc-02-cel">
+                                        <rect key="frame" x="16" y="478" width="343" height="51.5"/>
+                                        <autoresizingMask key="autoresizingMask"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="cFc-02-cel" id="cFc-03-cnt">
+                                            <rect key="frame" x="0.0" y="0.0" width="343" height="51.5"/>
+                                            <autoresizingMask key="autoresizingMask"/>
+                                            <subviews>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Custom Framecap" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumScaleFactor="0.5" translatesAutoresizingMaskIntoConstraints="NO" id="cFc-04-lbl">
+                                                    <rect key="frame" x="16" y="15" width="242" height="21.5"/>
+                                                    <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                                    <nil key="textColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                                <switch opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="750" verticalHuggingPriority="750" horizontalCompressionResistancePriority="751" contentHorizontalAlignment="center" contentVerticalAlignment="center" on="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cFc-05-swt" customClass="DOLUIKitSwitch">
+                                                    <rect key="frame" x="266" y="12" width="63" height="28"/>
+                                                </switch>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstItem="cFc-05-swt" firstAttribute="centerY" secondItem="cFc-03-cnt" secondAttribute="centerY" id="cFc-06-c01"/>
+                                                <constraint firstItem="cFc-05-swt" firstAttribute="leading" secondItem="cFc-04-lbl" secondAttribute="trailing" constant="8" id="cFc-07-c02"/>
+                                                <constraint firstItem="cFc-04-lbl" firstAttribute="top" secondItem="cFc-03-cnt" secondAttribute="topMargin" id="cFc-08-c03"/>
+                                                <constraint firstAttribute="trailingMargin" secondItem="cFc-05-swt" secondAttribute="trailing" id="cFc-09-c04"/>
+                                                <constraint firstItem="cFc-04-lbl" firstAttribute="leading" secondItem="cFc-03-cnt" secondAttribute="leadingMargin" id="cFc-10-c05"/>
+                                                <constraint firstAttribute="bottomMargin" secondItem="cFc-04-lbl" secondAttribute="bottom" id="cFc-11-c06"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="default" accessoryType="disclosureIndicator" indentationWidth="10" id="cFc-12-cel">
+                                        <rect key="frame" x="16" y="529.5" width="343" height="51.5"/>
+                                        <autoresizingMask key="autoresizingMask"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="cFc-12-cel" id="cFc-13-cnt">
+                                            <rect key="frame" x="0.0" y="0.0" width="316.5" height="51.5"/>
+                                            <autoresizingMask key="autoresizingMask"/>
+                                            <subviews>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" horizontalCompressionResistancePriority="751" text="Target FPS" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumScaleFactor="0.5" translatesAutoresizingMaskIntoConstraints="NO" id="cFc-14-lbl">
+                                                    <rect key="frame" x="16" y="15" width="215.5" height="21.5"/>
+                                                    <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                                    <nil key="textColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="60 FPS" textAlignment="right" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsLetterSpacingToFitWidth="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="cFc-15-val">
+                                                    <rect key="frame" x="239.5" y="15" width="69" height="21.5"/>
+                                                    <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                                    <color key="textColor" white="0.66666666666666663" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstItem="cFc-14-lbl" firstAttribute="top" secondItem="cFc-13-cnt" secondAttribute="topMargin" id="cFc-16-c07"/>
+                                                <constraint firstItem="cFc-14-lbl" firstAttribute="leading" secondItem="cFc-13-cnt" secondAttribute="leadingMargin" id="cFc-17-c08"/>
+                                                <constraint firstItem="cFc-15-val" firstAttribute="top" secondItem="cFc-13-cnt" secondAttribute="topMargin" id="cFc-18-c09"/>
+                                                <constraint firstAttribute="bottomMargin" secondItem="cFc-15-val" secondAttribute="bottom" id="cFc-19-c10"/>
+                                                <constraint firstItem="cFc-15-val" firstAttribute="leading" secondItem="cFc-14-lbl" secondAttribute="trailing" constant="8" id="cFc-20-c11"/>
+                                                <constraint firstAttribute="trailingMargin" secondItem="cFc-15-val" secondAttribute="trailing" id="cFc-21-c12"/>
+                                                <constraint firstAttribute="bottomMargin" secondItem="cFc-14-lbl" secondAttribute="bottom" id="cFc-22-c13"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
+                                </cells>
+                            </tableViewSection>
                         </sections>
                         <connections>
                             <outlet property="dataSource" destination="zIH-Ai-3Xl" id="oJF-2d-OTR"/>
@@ -386,10 +448,12 @@
                     <connections>
                         <outlet property="changeDiscsSwitch" destination="EZB-AM-LgT" id="byc-3v-5YO"/>
                         <outlet property="cheatsSwitch" destination="dhI-OE-YNN" id="ISH-UQ-wHz"/>
+                        <outlet property="customFrameCapSwitch" destination="cFc-05-swt" id="cFc-23-out"/>
                         <outlet property="dualCoreSwitch" destination="vet-Xu-j5s" id="khd-D9-mHL"/>
                         <outlet property="mismatchedRegionSwitch" destination="7Qq-58-BXb" id="Ps2-qU-lhO"/>
                         <outlet property="regionLabel" destination="d8e-ou-2Fp" id="8S6-WD-gaR"/>
                         <outlet property="speedLimitLabel" destination="yFY-lJ-VTt" id="Pb9-0s-LGh"/>
+                        <outlet property="targetFpsLabel" destination="cFc-15-val" id="cFc-24-out"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="ozr-Wi-EvJ" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>

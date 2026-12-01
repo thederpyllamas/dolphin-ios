@@ -11,9 +11,7 @@
 
 @end
 
-@implementation ConfigGeneralViewController {
-  DOLSwitch* _customFrameCapSwitch;
-}
+@implementation ConfigGeneralViewController
 
 - (void)viewDidLoad {
   [super viewDidLoad];
@@ -29,6 +27,9 @@
   
   self.changeDiscsSwitch.on = Config::Get(Config::MAIN_AUTO_DISC_CHANGE);
   [self.changeDiscsSwitch addValueChangedTarget:self action:@selector(changeDiscsChanged)];
+
+  self.customFrameCapSwitch.on = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
+  [self.customFrameCapSwitch addValueChangedTarget:self action:@selector(customFrameCapChanged)];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -62,15 +63,12 @@
   }
   
   self.regionLabel.text = DOLCoreLocalizedString(region);
-
-  if (_customFrameCapSwitch) {
-    _customFrameCapSwitch.on = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
-  }
-  [self.tableView reloadData];
+  self.customFrameCapSwitch.on = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
+  self.targetFpsLabel.text = [self formattedTargetFps];
 }
 
 - (void)customFrameCapChanged {
-  Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, _customFrameCapSwitch.on);
+  Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED, self.customFrameCapSwitch.on);
   Config::Save();
 }
 
@@ -85,7 +83,7 @@
 - (void)applyTargetFps:(int)fps {
   Config::SetBaseOrCurrent(Config::MAIN_CUSTOM_FRAME_CAP_FPS, fps);
   Config::Save();
-  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:2] withRowAnimation:UITableViewRowAnimationNone];
+  self.targetFpsLabel.text = [self formattedTargetFps];
 }
 
 - (void)presentCustomFpsInput {
@@ -141,89 +139,10 @@
   [self presentViewController:sheet animated:true completion:nil];
 }
 
-#pragma mark - Dynamic Custom Framecap Section
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView*)tableView {
-  return [super numberOfSectionsInTableView:tableView] + 1;
-}
-
-- (NSInteger)tableView:(UITableView*)tableView numberOfRowsInSection:(NSInteger)section {
-  if (section == 2) {
-    return 2;
-  }
-  return [super tableView:tableView numberOfRowsInSection:section];
-}
-
-- (NSString*)tableView:(UITableView*)tableView titleForHeaderInSection:(NSInteger)section {
-  if (section == 2) {
-    return @"Custom Framecap";
-  }
-  return [super tableView:tableView titleForHeaderInSection:section];
-}
-
-- (NSString*)tableView:(UITableView*)tableView titleForFooterInSection:(NSInteger)section {
-  if (section == 2) {
-    return @"When enabled, overrides Speed Limit using the target FPS (or Unlimited at 0).";
-  }
-  return [super tableView:tableView titleForFooterInSection:section];
-}
-
-- (CGFloat)tableView:(UITableView*)tableView heightForRowAtIndexPath:(NSIndexPath*)indexPath {
-  if (indexPath.section == 2) {
-    return UITableViewAutomaticDimension;
-  }
-  return [super tableView:tableView heightForRowAtIndexPath:indexPath];
-}
-
-- (CGFloat)tableView:(UITableView*)tableView estimatedHeightForRowAtIndexPath:(NSIndexPath*)indexPath {
-  if (indexPath.section == 2) {
-    return 44.0;
-  }
-  return [super tableView:tableView estimatedHeightForRowAtIndexPath:indexPath];
-}
-
-- (NSInteger)tableView:(UITableView*)tableView indentationLevelForRowAtIndexPath:(NSIndexPath*)indexPath {
-  if (indexPath.section == 2) {
-    return 0;
-  }
-  return [super tableView:tableView indentationLevelForRowAtIndexPath:indexPath];
-}
-
-- (UITableViewCell*)tableView:(UITableView*)tableView cellForRowAtIndexPath:(NSIndexPath*)indexPath {
-  if (indexPath.section != 2) {
-    return [super tableView:tableView cellForRowAtIndexPath:indexPath];
-  }
-
-  if (indexPath.row == 0) {
-    UITableViewCell* cell = [tableView dequeueReusableCellWithIdentifier:@"CustomFrameCapToggleCell"];
-    if (!cell) {
-      cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"CustomFrameCapToggleCell"];
-      cell.selectionStyle = UITableViewCellSelectionStyleNone;
-      _customFrameCapSwitch = [[DOLSwitch alloc] init];
-      [_customFrameCapSwitch addValueChangedTarget:self action:@selector(customFrameCapChanged)];
-      cell.accessoryView = _customFrameCapSwitch;
-    }
-    cell.textLabel.text = @"Custom Framecap";
-    _customFrameCapSwitch.on = Config::Get(Config::MAIN_CUSTOM_FRAME_CAP_ENABLED);
-    return cell;
-  }
-
-  UITableViewCell* cell = [tableView dequeueReusableCellWithIdentifier:@"CustomFrameCapFPSCell"];
-  if (!cell) {
-    cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"CustomFrameCapFPSCell"];
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-  }
-  cell.textLabel.text = @"Target FPS";
-  cell.detailTextLabel.text = [self formattedTargetFps];
-  return cell;
-}
-
 - (void)tableView:(UITableView*)tableView didSelectRowAtIndexPath:(NSIndexPath*)indexPath {
-  if (indexPath.section == 2) {
+  if (indexPath.section == 2 && indexPath.row == 1) {
     [tableView deselectRowAtIndexPath:indexPath animated:true];
-    if (indexPath.row == 1) {
-      [self presentTargetFpsPickerFromIndexPath:indexPath];
-    }
+    [self presentTargetFpsPickerFromIndexPath:indexPath];
     return;
   }
   [super tableView:tableView didSelectRowAtIndexPath:indexPath];
