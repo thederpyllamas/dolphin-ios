@@ -203,6 +203,11 @@ const Info<std::string> MAIN_WIIMOTE_AUTO_CONNECT_ADDRESSES{
 const Info<bool> MAIN_WIIMOTE_ENABLE_SPEAKER{{System::Main, "Core", "WiimoteEnableSpeaker"}, false};
 const Info<bool> MAIN_CONNECT_WIIMOTES_FOR_CONTROLLER_INTERFACE{
     {System::Main, "Core", "WiimoteControllerInterface"}, false};
+const Info<bool> MAIN_WIIMOTE_NET_ENABLED{{System::Main, "Core", "WiimoteNetEnabled"}, false};
+const Info<std::string> MAIN_WIIMOTE_NET_HOST{{System::Main, "Core", "WiimoteNetHost"}, ""};
+const Info<int> MAIN_WIIMOTE_NET_PORT{{System::Main, "Core", "WiimoteNetPort"}, 5555};
+const Info<bool> MAIN_WIIMOTE_NET_AUTO_DISCOVER{{System::Main, "Core", "WiimoteNetAutoDiscover"},
+                                                true};
 const Info<bool> MAIN_MMU{{System::Main, "Core", "MMU"}, false};
 const Info<bool> MAIN_PAUSE_ON_PANIC{{System::Main, "Core", "PauseOnPanic"}, false};
 const Info<int> MAIN_BB_DUMP_PORT{{System::Main, "Core", "BBDumpPort"}, -1};

@@ -25,6 +25,7 @@
 #include "Core/HW/WiimoteCommon/WiimoteHid.h"
 #include "Core/HW/WiimoteReal/IOAndroid.h"
 #include "Core/HW/WiimoteReal/IOLinux.h"
+#include "Core/HW/WiimoteReal/IONetwork.h"
 #include "Core/HW/WiimoteReal/IOWin.h"
 #include "Core/HW/WiimoteReal/IOhidapi.h"
 #include "Core/System.h"
@@ -697,6 +698,7 @@ void WiimoteScanner::ThreadFunc()
     m_backends.emplace_back(std::make_unique<WiimoteScannerAndroid>());
     m_backends.emplace_back(std::make_unique<WiimoteScannerWindows>());
     m_backends.emplace_back(std::make_unique<WiimoteScannerHidapi>());
+    m_backends.emplace_back(std::make_unique<WiimoteScannerNetwork>());
   }
 
   while (m_scan_thread_running.IsSet())

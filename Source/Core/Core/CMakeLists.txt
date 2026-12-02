@@ -339,6 +339,9 @@ add_library(core
   HW/WiimoteEmu/Speaker.h
   HW/WiimoteEmu/WiimoteEmu.cpp
   HW/WiimoteEmu/WiimoteEmu.h
+  HW/WiimoteReal/IONetwork.cpp
+  HW/WiimoteReal/IONetwork.h
+  HW/WiimoteReal/WiimoteNetProtocol.h
   HW/WiimoteReal/WiimoteReal.cpp
   HW/WiimoteReal/WiimoteReal.h
   HW/WiiSave.cpp

@@ -11,6 +11,7 @@
 #import "ControllersSettingsUtil.h"
 #import "DOLControllerPortType.h"
 #import "LocalizationUtil.h"
+#import "WiimoteNetSettingsViewController.h"
 
 @interface ControllersRootViewController ()
 
@@ -23,6 +24,12 @@
 
 - (void)viewDidLoad {
   [super viewDidLoad];
+
+  self.navigationItem.rightBarButtonItem =
+      [[UIBarButtonItem alloc] initWithTitle:@"WiimoteNet"
+                                       style:UIBarButtonItemStylePlain
+                                      target:self
+                                      action:@selector(openWiimoteNetSettings)];
   
   NSString* gamecubeString = DOLCoreLocalizedStringWithArgs(@"Port %1", @"d");
   NSString* wiiString = DOLCoreLocalizedStringWithArgs(@"Wii Remote %1", @"d");
@@ -76,6 +83,11 @@
     portController.portType = _targetType;
     portController.portNumber = _targetPort;
   }
+}
+
+- (void)openWiimoteNetSettings {
+  WiimoteNetSettingsViewController* vc = [[WiimoteNetSettingsViewController alloc] init];
+  [self.navigationController pushViewController:vc animated:YES];
 }
 
 @end

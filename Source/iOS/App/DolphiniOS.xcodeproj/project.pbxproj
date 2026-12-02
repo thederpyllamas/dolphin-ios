@@ -32,6 +32,7 @@
 		B904ACDE28863119008B6BE9 /* GraphicsSettings.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = B904ACE028863119008B6BE9 /* GraphicsSettings.storyboard */; };
 		B904ACE828866E2D008B6BE9 /* ControllersSettings.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = B904ACE728866E2D008B6BE9 /* ControllersSettings.storyboard */; };
 		B904ACEB28866FF4008B6BE9 /* ControllersRootViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = B904ACEA28866FF4008B6BE9 /* ControllersRootViewController.mm */; };
+		AA0000032D00000000000001 /* WiimoteNetSettingsViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = AA0000022D00000000000001 /* WiimoteNetSettingsViewController.mm */; };
 		B904ACEE2886701C008B6BE9 /* ControllersRootPortCell.m in Sources */ = {isa = PBXBuildFile; fileRef = B904ACED2886701C008B6BE9 /* ControllersRootPortCell.m */; };
 		B904ACF128868E4B008B6BE9 /* ControllersSettingsUtil.mm in Sources */ = {isa = PBXBuildFile; fileRef = B904ACF028868E4B008B6BE9 /* ControllersSettingsUtil.mm */; };
 		B904ACF42886AB06008B6BE9 /* ButtonMapping.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = B904ACF32886AB05008B6BE9 /* ButtonMapping.storyboard */; };
@@ -264,6 +265,8 @@
 		B904ACE728866E2D008B6BE9 /* ControllersSettings.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = ControllersSettings.storyboard; sourceTree = "<group>"; };
 		B904ACE928866FF4008B6BE9 /* ControllersRootViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ControllersRootViewController.h; sourceTree = "<group>"; };
 		B904ACEA28866FF4008B6BE9 /* ControllersRootViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ControllersRootViewController.mm; sourceTree = "<group>"; };
+		AA0000012D00000000000001 /* WiimoteNetSettingsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WiimoteNetSettingsViewController.h; sourceTree = "<group>"; };
+		AA0000022D00000000000001 /* WiimoteNetSettingsViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = WiimoteNetSettingsViewController.mm; sourceTree = "<group>"; };
 		B904ACEC2886701C008B6BE9 /* ControllersRootPortCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ControllersRootPortCell.h; sourceTree = "<group>"; };
 		B904ACED2886701C008B6BE9 /* ControllersRootPortCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ControllersRootPortCell.m; sourceTree = "<group>"; };
 		B904ACEF28868E4B008B6BE9 /* ControllersSettingsUtil.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ControllersSettingsUtil.h; sourceTree = "<group>"; };
@@ -784,6 +787,8 @@
 				B904ACEA28866FF4008B6BE9 /* ControllersRootViewController.mm */,
 				B904ACEF28868E4B008B6BE9 /* ControllersSettingsUtil.h */,
 				B904ACF028868E4B008B6BE9 /* ControllersSettingsUtil.mm */,
+				AA0000012D00000000000001 /* WiimoteNetSettingsViewController.h */,
+				AA0000022D00000000000001 /* WiimoteNetSettingsViewController.mm */,
 			);
 			path = Controllers;
 			sourceTree = "<group>";
@@ -2089,6 +2094,7 @@
 				B9447B052841901200BC9110 /* TCGameCubePad.swift in Sources */,
 				B9B2C5E5288D0C5500CB6569 /* MappingLoadProfileIniCell.m in Sources */,
 				B904ACEB28866FF4008B6BE9 /* ControllersRootViewController.mm in Sources */,
+				AA0000032D00000000000001 /* WiimoteNetSettingsViewController.mm in Sources */,
 				B904AD3828890489008B6BE9 /* MappingGroupEditControlCell.m in Sources */,
 				B900A7AE27F27F36000361DD /* DolphinCoreService.mm in Sources */,
 				B900A7D527F61F3A000361DD /* GameFileCacheManager.mm in Sources */,

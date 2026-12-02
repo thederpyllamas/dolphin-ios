@@ -95,9 +95,12 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Allows connecting to a Wii Remote network bridge on your local network.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_altserver._tcp</string>
+		<string>_wiimotenet._tcp</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
