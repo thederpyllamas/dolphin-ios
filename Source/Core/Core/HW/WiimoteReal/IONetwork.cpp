@@ -1,4 +1,4 @@
-// Copyright 2026 WiimoteNetBridge Contributors
+﻿// Copyright 2026 WiimoteNetBridge Contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "Core/HW/WiimoteReal/IONetwork.h"
@@ -29,7 +29,7 @@ namespace
 std::mutex s_observer_mutex;
 std::vector<IWiimoteNetObserver*> s_observers;
 
-void NotifyDiscovery(const std::string& ip, const WiimoteNet::DiscoveryBeacon& beacon)
+void NotifyDiscovery(const std::string& ip, const ::WiimoteNet::DiscoveryBeacon& beacon)
 {
   std::lock_guard lk(s_observer_mutex);
   for (auto* obs : s_observers)
@@ -43,7 +43,7 @@ void NotifyConnState(bool connected, const std::string& ip)
     obs->OnConnectionStateChanged(connected, ip);
 }
 
-void NotifySlotStatus(uint8_t slot, const WiimoteNet::SlotStatusPayload& st)
+void NotifySlotStatus(uint8_t slot, const ::WiimoteNet::SlotStatusPayload& st)
 {
   std::lock_guard lk(s_observer_mutex);
   for (auto* obs : s_observers)
@@ -101,21 +101,21 @@ public:
   void RegisterSlotInstance(uint8_t slot, WiimoteNet* wm)
   {
     std::lock_guard lk(m_slots_mutex);
-    if (slot < WiimoteNet::MAX_SLOTS)
+    if (slot < ::WiimoteNet::MAX_SLOTS)
       m_active_slots[slot] = wm;
   }
 
   void UnregisterSlotInstance(uint8_t slot, WiimoteNet* wm)
   {
     std::lock_guard lk(m_slots_mutex);
-    if (slot < WiimoteNet::MAX_SLOTS && m_active_slots[slot] == wm)
+    if (slot < ::WiimoteNet::MAX_SLOTS && m_active_slots[slot] == wm)
       m_active_slots[slot] = nullptr;
   }
 
   void CollectNewSlots(std::vector<Wiimote*>& out)
   {
     std::lock_guard lk(m_slots_mutex);
-    for (uint8_t i = 0; i < WiimoteNet::MAX_SLOTS; ++i)
+    for (uint8_t i = 0; i < ::WiimoteNet::MAX_SLOTS; ++i)
     {
       if (!m_slot_status[i].connected)
         continue;
@@ -129,27 +129,27 @@ public:
 
   bool SendOutputReport(uint8_t slot, const u8* buf, size_t len)
   {
-    if (!m_connected.load() || slot >= WiimoteNet::MAX_SLOTS || !buf || len < 2)
+    if (!m_connected.load() || slot >= ::WiimoteNet::MAX_SLOTS || !buf || len < 2)
       return false;
 
     const uint8_t rid = buf[1];
     if (rid == 0x18 && !Config::Get(Config::MAIN_WIIMOTE_ENABLE_SPEAKER))
       return true;
 
-    if (WiimoteNet::IsRealtimeOutputReport(rid))
+    if (::WiimoteNet::IsRealtimeOutputReport(rid))
     {
       std::lock_guard lk(m_send_mutex);
       if (m_udp_fd < 0)
         return false;
 
-      WiimoteNet::UdpRtOutPacket pkt{};
-      pkt.header.type = static_cast<uint8_t>(WiimoteNet::MsgType::HidRtOut);
+      ::WiimoteNet::UdpRtOutPacket pkt{};
+      pkt.header.type = static_cast<uint8_t>(::WiimoteNet::MsgType::HidRtOut);
       pkt.header.slot = slot;
-      pkt.header.payload_len = sizeof(WiimoteNet::UdpRtOutPacket) - sizeof(WiimoteNet::PacketHeader);
+      pkt.header.payload_len = sizeof(::WiimoteNet::UdpRtOutPacket) - sizeof(::WiimoteNet::PacketHeader);
       pkt.session_id = m_session_id;
       pkt.seq = ++m_tx_seq[slot];
       pkt.report_len =
-          static_cast<uint8_t>(std::min<size_t>(len, WiimoteNet::MAX_HID_PAYLOAD));
+          static_cast<uint8_t>(std::min<size_t>(len, ::WiimoteNet::MAX_HID_PAYLOAD));
       std::memcpy(pkt.report, buf, pkt.report_len);
 
       sockaddr_in peer{};
@@ -162,10 +162,10 @@ public:
       return true;
     }
 
-    WiimoteNet::HidCtrlPayload p{};
-    p.report_len = static_cast<uint8_t>(std::min<size_t>(len, WiimoteNet::MAX_HID_PAYLOAD));
+    ::WiimoteNet::HidCtrlPayload p{};
+    p.report_len = static_cast<uint8_t>(std::min<size_t>(len, ::WiimoteNet::MAX_HID_PAYLOAD));
     std::memcpy(p.report, buf, p.report_len);
-    return SendTcpPacket(static_cast<uint8_t>(WiimoteNet::MsgType::HidCtrlOut), slot, &p,
+    return SendTcpPacket(static_cast<uint8_t>(::WiimoteNet::MsgType::HidCtrlOut), slot, &p,
                          sizeof(p));
   }
 
@@ -179,7 +179,7 @@ private:
     if (m_tcp_fd < 0)
       return false;
 
-    WiimoteNet::PacketHeader hdr;
+    ::WiimoteNet::PacketHeader hdr;
     hdr.type = type;
     hdr.slot = slot;
     hdr.payload_len = len;
@@ -213,9 +213,9 @@ private:
     }
     {
       std::lock_guard lk(m_slots_mutex);
-      for (uint8_t i = 0; i < WiimoteNet::MAX_SLOTS; ++i)
+      for (uint8_t i = 0; i < ::WiimoteNet::MAX_SLOTS; ++i)
       {
-        m_slot_status[i] = WiimoteNet::SlotStatusPayload{};
+        m_slot_status[i] = ::WiimoteNet::SlotStatusPayload{};
         if (m_active_slots[i])
           m_active_slots[i]->NotifyDisconnected();
       }
@@ -262,16 +262,16 @@ private:
       m_tcp_fd = tcp_fd;
       m_udp_fd = udp_fd;
       m_peer_addr = addr.sin_addr.s_addr;
-      m_udp_port = WiimoteNet::DEFAULT_UDP_PORT;
+      m_udp_port = ::WiimoteNet::DEFAULT_UDP_PORT;
     }
 
-    WiimoteNet::HelloPayload hello{};
-    hello.client_caps = WiimoteNet::CLIENT_CAP_RAW_HID_23B |
+    ::WiimoteNet::HelloPayload hello{};
+    hello.client_caps = ::WiimoteNet::CLIENT_CAP_RAW_HID_23B |
                         (Config::Get(Config::MAIN_WIIMOTE_ENABLE_SPEAKER) ?
-                             WiimoteNet::CLIENT_CAP_SPEAKER_AUDIO :
+                             ::WiimoteNet::CLIENT_CAP_SPEAKER_AUDIO :
                              0u);
     std::snprintf(hello.client_name, sizeof(hello.client_name), "DolphinClient");
-    SendTcpPacket(static_cast<uint8_t>(WiimoteNet::MsgType::Hello), WiimoteNet::SLOT_SESSION,
+    SendTcpPacket(static_cast<uint8_t>(::WiimoteNet::MsgType::Hello), ::WiimoteNet::SLOT_SESSION,
                   &hello, sizeof(hello));
 
     m_connected.store(true);
@@ -291,11 +291,11 @@ private:
     }
 
     m_tcp_rx_buf.insert(m_tcp_rx_buf.end(), tmp, tmp + n);
-    while (m_tcp_rx_buf.size() >= sizeof(WiimoteNet::PacketHeader))
+    while (m_tcp_rx_buf.size() >= sizeof(::WiimoteNet::PacketHeader))
     {
-      WiimoteNet::PacketHeader hdr{};
+      ::WiimoteNet::PacketHeader hdr{};
       std::memcpy(&hdr, m_tcp_rx_buf.data(), sizeof(hdr));
-      if (hdr.magic != WiimoteNet::PROTOCOL_MAGIC || hdr.version != WiimoteNet::PROTOCOL_VERSION)
+      if (hdr.magic != ::WiimoteNet::PROTOCOL_MAGIC || hdr.version != ::WiimoteNet::PROTOCOL_VERSION)
       {
         Disconnect();
         return;
@@ -305,16 +305,16 @@ private:
         break;
 
       const uint8_t* payload = m_tcp_rx_buf.data() + sizeof(hdr);
-      switch (static_cast<WiimoteNet::MsgType>(hdr.type))
+      switch (static_cast<::WiimoteNet::MsgType>(hdr.type))
       {
-      case WiimoteNet::MsgType::HelloAck:
-        if (hdr.payload_len >= sizeof(WiimoteNet::HelloAckPayload))
+      case ::WiimoteNet::MsgType::HelloAck:
+        if (hdr.payload_len >= sizeof(::WiimoteNet::HelloAckPayload))
         {
-          WiimoteNet::HelloAckPayload ack{};
+          ::WiimoteNet::HelloAckPayload ack{};
           std::memcpy(&ack, payload, sizeof(ack));
           m_session_id = ack.session_id;
           // Kick UDP NAT hole-punching
-          for (uint8_t s = 0; s < WiimoteNet::MAX_SLOTS; ++s)
+          for (uint8_t s = 0; s < ::WiimoteNet::MAX_SLOTS; ++s)
           {
             const uint8_t ping_rumble[3] = {0xA2, 0x10, 0x00};
             SendOutputReport(s, ping_rumble, sizeof(ping_rumble));
@@ -322,17 +322,17 @@ private:
         }
         break;
 
-      case WiimoteNet::MsgType::Ping:
-        if (hdr.payload_len >= sizeof(WiimoteNet::PingPongPayload))
-          SendTcpPacket(static_cast<uint8_t>(WiimoteNet::MsgType::Pong), WiimoteNet::SLOT_SESSION,
-                        payload, sizeof(WiimoteNet::PingPongPayload));
+      case ::WiimoteNet::MsgType::Ping:
+        if (hdr.payload_len >= sizeof(::WiimoteNet::PingPongPayload))
+          SendTcpPacket(static_cast<uint8_t>(::WiimoteNet::MsgType::Pong), ::WiimoteNet::SLOT_SESSION,
+                        payload, sizeof(::WiimoteNet::PingPongPayload));
         break;
 
-      case WiimoteNet::MsgType::SlotStatus:
-        if (hdr.slot < WiimoteNet::MAX_SLOTS &&
-            hdr.payload_len >= sizeof(WiimoteNet::SlotStatusPayload))
+      case ::WiimoteNet::MsgType::SlotStatus:
+        if (hdr.slot < ::WiimoteNet::MAX_SLOTS &&
+            hdr.payload_len >= sizeof(::WiimoteNet::SlotStatusPayload))
         {
-          WiimoteNet::SlotStatusPayload st{};
+          ::WiimoteNet::SlotStatusPayload st{};
           std::memcpy(&st, payload, sizeof(st));
           {
             std::lock_guard lk(m_slots_mutex);
@@ -344,11 +344,11 @@ private:
         }
         break;
 
-      case WiimoteNet::MsgType::HidCtrlIn:
-        if (hdr.slot < WiimoteNet::MAX_SLOTS &&
-            hdr.payload_len >= sizeof(WiimoteNet::HidCtrlPayload))
+      case ::WiimoteNet::MsgType::HidCtrlIn:
+        if (hdr.slot < ::WiimoteNet::MAX_SLOTS &&
+            hdr.payload_len >= sizeof(::WiimoteNet::HidCtrlPayload))
         {
-          WiimoteNet::HidCtrlPayload p{};
+          ::WiimoteNet::HidCtrlPayload p{};
           std::memcpy(&p, payload, sizeof(p));
           std::lock_guard lk(m_slots_mutex);
           if (m_active_slots[hdr.slot] && p.report_len > 0)
@@ -368,20 +368,20 @@ private:
   {
     uint8_t buf[256];
     const ssize_t n = ::recvfrom(m_udp_fd, buf, sizeof(buf), 0, nullptr, nullptr);
-    if (n < static_cast<ssize_t>(sizeof(WiimoteNet::UdpRtInPacket)))
+    if (n < static_cast<ssize_t>(sizeof(::WiimoteNet::UdpRtInPacket)))
       return;
 
-    WiimoteNet::UdpRtInPacket pkt{};
+    ::WiimoteNet::UdpRtInPacket pkt{};
     std::memcpy(&pkt, buf, sizeof(pkt));
-    if (pkt.header.magic != WiimoteNet::PROTOCOL_MAGIC ||
-        pkt.header.type != static_cast<uint8_t>(WiimoteNet::MsgType::HidRtIn) ||
-        pkt.header.slot >= WiimoteNet::MAX_SLOTS)
+    if (pkt.header.magic != ::WiimoteNet::PROTOCOL_MAGIC ||
+        pkt.header.type != static_cast<uint8_t>(::WiimoteNet::MsgType::HidRtIn) ||
+        pkt.header.slot >= ::WiimoteNet::MAX_SLOTS)
     {
       return;
     }
 
     const uint8_t slot = pkt.header.slot;
-    if (!WiimoteNet::IsSeqNewer(pkt.seq, m_rx_last_seq[slot]))
+    if (!::WiimoteNet::IsSeqNewer(pkt.seq, m_rx_last_seq[slot]))
       return;
     m_rx_last_seq[slot] = pkt.seq;
 
@@ -401,7 +401,7 @@ private:
     sockaddr_in bind_addr{};
     bind_addr.sin_family = AF_INET;
     bind_addr.sin_addr.s_addr = INADDR_ANY;
-    bind_addr.sin_port = htons(WiimoteNet::DEFAULT_DISCOVERY_PORT);
+    bind_addr.sin_port = htons(::WiimoteNet::DEFAULT_DISCOVERY_PORT);
     if (::bind(fd, reinterpret_cast<const sockaddr*>(&bind_addr), sizeof(bind_addr)) != 0)
     {
       ::close(fd);
@@ -412,12 +412,12 @@ private:
     std::string found_ip;
     if (::poll(&pfd, 1, 500) > 0 && (pfd.revents & POLLIN))
     {
-      WiimoteNet::DiscoveryBeacon beacon{};
+      ::WiimoteNet::DiscoveryBeacon beacon{};
       sockaddr_in from{};
       socklen_t from_len = sizeof(from);
       if (::recvfrom(fd, &beacon, sizeof(beacon), 0, reinterpret_cast<sockaddr*>(&from),
                      &from_len) == sizeof(beacon) &&
-          beacon.magic == WiimoteNet::PROTOCOL_MAGIC)
+          beacon.magic == ::WiimoteNet::PROTOCOL_MAGIC)
       {
         char ip[INET_ADDRSTRLEN] = {};
         ::inet_ntop(AF_INET, &from.sin_addr, ip, sizeof(ip));
@@ -475,7 +475,7 @@ private:
       }
 
       if (m_connected.load() &&
-          now - last_rx >= std::chrono::milliseconds(WiimoteNet::HEARTBEAT_TIMEOUT_MS))
+          now - last_rx >= std::chrono::milliseconds(::WiimoteNet::HEARTBEAT_TIMEOUT_MS))
       {
         Disconnect();
       }
@@ -490,15 +490,15 @@ private:
   int m_tcp_fd = -1;
   int m_udp_fd = -1;
   uint32_t m_peer_addr = 0;
-  uint16_t m_udp_port = WiimoteNet::DEFAULT_UDP_PORT;
+  uint16_t m_udp_port = ::WiimoteNet::DEFAULT_UDP_PORT;
   uint32_t m_session_id = 0;
   std::vector<uint8_t> m_tcp_rx_buf;
-  std::array<uint32_t, WiimoteNet::MAX_SLOTS> m_tx_seq{};
-  std::array<uint32_t, WiimoteNet::MAX_SLOTS> m_rx_last_seq{};
+  std::array<uint32_t, ::WiimoteNet::MAX_SLOTS> m_tx_seq{};
+  std::array<uint32_t, ::WiimoteNet::MAX_SLOTS> m_rx_last_seq{};
 
   std::mutex m_slots_mutex;
-  std::array<WiimoteNet::SlotStatusPayload, WiimoteNet::MAX_SLOTS> m_slot_status{};
-  std::array<WiimoteNet*, WiimoteNet::MAX_SLOTS> m_active_slots{};
+  std::array<::WiimoteNet::SlotStatusPayload, ::WiimoteNet::MAX_SLOTS> m_slot_status{};
+  std::array<WiimoteNet*, ::WiimoteNet::MAX_SLOTS> m_active_slots{};
 };
 }  // namespace
 
