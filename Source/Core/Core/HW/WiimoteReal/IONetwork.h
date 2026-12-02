@@ -24,7 +24,8 @@ public:
   virtual ~IWiimoteNetObserver() = default;
   virtual void OnDiscoveryHostFound(const std::string& host_ip,
                                     const ::WiimoteNet::DiscoveryBeacon& beacon) = 0;
-  virtual void OnConnectionStateChanged(bool connected, const std::string& host_ip) = 0;
+  virtual void OnConnectionStateChanged(bool connected, const std::string& host_ip,
+                                        const std::string& status_msg) = 0;
   virtual void OnSlotStatusUpdated(uint8_t slot, const ::WiimoteNet::SlotStatusPayload& status) = 0;
 };
 

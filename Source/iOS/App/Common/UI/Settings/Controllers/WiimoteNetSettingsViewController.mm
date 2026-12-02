@@ -19,7 +19,7 @@ class WiimoteNetSettingsObserver;
 }  // namespace
 
 @interface WiimoteNetSettingsViewController () <UITextFieldDelegate>
-- (void)handleConnectionState:(BOOL)connected hostIp:(NSString*)ip;
+- (void)handleConnectionState:(BOOL)connected hostIp:(NSString*)ip statusMsg:(NSString*)msg;
 - (void)handleSlotStatus:(uint8_t)slot status:(const WiimoteNet::SlotStatusPayload&)status;
 @end
 
@@ -35,12 +35,14 @@ public:
   {
   }
 
-  void OnConnectionStateChanged(bool connected, const std::string& host_ip) override
+  void OnConnectionStateChanged(bool connected, const std::string& host_ip,
+                                const std::string& status_msg) override
   {
     NSString* ip = CppToFoundationString(host_ip);
+    NSString* msg = CppToFoundationString(status_msg);
     __weak WiimoteNetSettingsViewController* weak_vc = m_vc;
     dispatch_async(dispatch_get_main_queue(), ^{
-      [weak_vc handleConnectionState:(connected ? YES : NO) hostIp:ip];
+      [weak_vc handleConnectionState:(connected ? YES : NO) hostIp:ip statusMsg:msg];
     });
   }
 
@@ -63,6 +65,7 @@ private:
   std::unique_ptr<WiimoteNetSettingsObserver> _observer;
   BOOL _isConnected;
   NSString* _connectedIp;
+  NSString* _statusMsg;
   std::array<WiimoteNet::SlotStatusPayload, WiimoteNet::MAX_SLOTS> _slotStatuses;
 
   UISwitch* _enableSwitch;
@@ -160,10 +163,11 @@ private:
   [self saveHostAndPort];
 }
 
-- (void)handleConnectionState:(BOOL)connected hostIp:(NSString*)ip
+- (void)handleConnectionState:(BOOL)connected hostIp:(NSString*)ip statusMsg:(NSString*)msg
 {
   _isConnected = connected;
   _connectedIp = ip;
+  _statusMsg = msg;
   [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1]
                 withRowAnimation:UITableViewRowAnimationNone];
 }
@@ -253,9 +257,15 @@ private:
     if (indexPath.row == 0)
     {
       cell.textLabel.text = @"Bridge Connection";
-      cell.detailTextLabel.text = _isConnected ?
-                                      [NSString stringWithFormat:@"Connected (%@)", _connectedIp ?: @""] :
-                                      @"Disconnected";
+      if (_isConnected)
+      {
+        cell.detailTextLabel.text =
+            [NSString stringWithFormat:@"Connected (%@)", _connectedIp ?: @""];
+      }
+      else
+      {
+        cell.detailTextLabel.text = _statusMsg.length > 0 ? _statusMsg : @"Disconnected";
+      }
     }
     else
     {

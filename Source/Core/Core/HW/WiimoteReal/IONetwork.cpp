@@ -29,11 +29,11 @@ namespace
 std::mutex s_observer_mutex;
 std::vector<IWiimoteNetObserver*> s_observers;
 
-void NotifyConnState(bool connected, const std::string& ip)
+void NotifyConnState(bool connected, const std::string& ip, const std::string& status_msg)
 {
   std::lock_guard lk(s_observer_mutex);
   for (auto* obs : s_observers)
-    obs->OnConnectionStateChanged(connected, ip);
+    obs->OnConnectionStateChanged(connected, ip, status_msg);
 }
 
 void NotifySlotStatus(uint8_t slot, const ::WiimoteNet::SlotStatusPayload& st)
@@ -214,7 +214,7 @@ private:
       }
     }
     if (was)
-      NotifyConnState(false, {});
+      NotifyConnState(false, {}, "Disconnected");
   }
 
   bool TryConnect(const std::string& host, uint16_t tcp_port)
@@ -226,19 +226,51 @@ private:
     addr.sin_family = AF_INET;
     addr.sin_port = htons(tcp_port);
     if (::inet_pton(AF_INET, host.c_str(), &addr.sin_addr) != 1)
+    {
+      NotifyConnState(false, host, "Invalid IP address");
       return false;
+    }
 
     int tcp_fd = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (tcp_fd < 0)
+    {
+      NotifyConnState(false, host, std::string("Socket error: ") + std::strerror(errno));
       return false;
+    }
 
     int nodelay = 1;
     ::setsockopt(tcp_fd, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
+    ::fcntl(tcp_fd, F_SETFL, O_NONBLOCK);
 
-    if (::connect(tcp_fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0)
+    NotifyConnState(false, host, "Connecting...");
+    int res = ::connect(tcp_fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr));
+    if (res != 0)
     {
-      ::close(tcp_fd);
-      return false;
+      if (errno != EINPROGRESS)
+      {
+        const int err = errno;
+        ::close(tcp_fd);
+        NotifyConnState(false, host, std::string("Connect failed: ") + std::strerror(err));
+        return false;
+      }
+
+      pollfd pfd{tcp_fd, POLLOUT, 0};
+      const int pret = ::poll(&pfd, 1, 2000);
+      if (pret <= 0)
+      {
+        ::close(tcp_fd);
+        NotifyConnState(false, host, pret == 0 ? "Timed out (check firewall/IP)" : "Poll error");
+        return false;
+      }
+
+      int so_err = 0;
+      socklen_t slen = sizeof(so_err);
+      if (::getsockopt(tcp_fd, SOL_SOCKET, SO_ERROR, &so_err, &slen) != 0 || so_err != 0)
+      {
+        ::close(tcp_fd);
+        NotifyConnState(false, host, std::string("Refused/Unreachable: ") + std::strerror(so_err));
+        return false;
+      }
     }
 
     int udp_fd = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
@@ -247,7 +279,6 @@ private:
       ::close(tcp_fd);
       return false;
     }
-    ::fcntl(tcp_fd, F_SETFL, O_NONBLOCK);
     ::fcntl(udp_fd, F_SETFL, O_NONBLOCK);
 
     {
@@ -268,7 +299,7 @@ private:
                   &hello, sizeof(hello));
 
     m_connected.store(true);
-    NotifyConnState(true, host);
+    NotifyConnState(true, host, "Connected");
     return true;
   }
 

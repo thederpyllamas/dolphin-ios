@@ -53,11 +53,6 @@ struct Profile {
     std::string basename;
     SplitPath(filename, nullptr, &basename, nullptr);
     
-    // We can't connect real Wii Remotes on iOS, so don't show this profile.
-    if (basename == "Wii Remote with MotionPlus Pointing") {
-      continue;
-    }
-    
     // Don't show the Touchscreen profile if it exists
     if (basename == "Touchscreen" && self.filterTouchscreen) {
       continue;
