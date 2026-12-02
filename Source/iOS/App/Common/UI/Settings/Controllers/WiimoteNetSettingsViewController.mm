@@ -5,7 +5,6 @@
 
 #import <array>
 #import <string>
-#import <vector>
 
 #import "Common/Config/Config.h"
 #import "Core/Config/MainSettings.h"
@@ -16,22 +15,10 @@
 
 namespace
 {
-struct DiscoveredHost
-{
-  std::string ip;
-  std::string name;
-  uint16_t tcp_port = WiimoteNet::DEFAULT_TCP_PORT;
-  uint8_t slot_mask = 0;
-};
-
 class WiimoteNetSettingsObserver;
 }  // namespace
 
 @interface WiimoteNetSettingsViewController () <UITextFieldDelegate>
-- (void)handleDiscoveryHost:(NSString*)ip
-                       name:(NSString*)name
-                    tcpPort:(uint16_t)port
-                   slotMask:(uint8_t)mask;
 - (void)handleConnectionState:(BOOL)connected hostIp:(NSString*)ip;
 - (void)handleSlotStatus:(uint8_t)slot status:(const WiimoteNet::SlotStatusPayload&)status;
 @end
@@ -43,17 +30,9 @@ class WiimoteNetSettingsObserver final : public WiimoteReal::IWiimoteNetObserver
 public:
   explicit WiimoteNetSettingsObserver(WiimoteNetSettingsViewController* vc) : m_vc(vc) {}
 
-  void OnDiscoveryHostFound(const std::string& host_ip,
-                            const WiimoteNet::DiscoveryBeacon& beacon) override
+  void OnDiscoveryHostFound(const std::string& /*host_ip*/,
+                            const ::WiimoteNet::DiscoveryBeacon& /*beacon*/) override
   {
-    NSString* ip = CppToFoundationString(host_ip);
-    NSString* name = CppToFoundationString(std::string(beacon.host_name));
-    const uint16_t port = beacon.tcp_control_port;
-    const uint8_t mask = beacon.connected_slot_mask;
-    __weak WiimoteNetSettingsViewController* weak_vc = m_vc;
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [weak_vc handleDiscoveryHost:ip name:name tcpPort:port slotMask:mask];
-    });
   }
 
   void OnConnectionStateChanged(bool connected, const std::string& host_ip) override
@@ -65,7 +44,7 @@ public:
     });
   }
 
-  void OnSlotStatusUpdated(uint8_t slot, const WiimoteNet::SlotStatusPayload& status) override
+  void OnSlotStatusUpdated(uint8_t slot, const ::WiimoteNet::SlotStatusPayload& status) override
   {
     const auto copy = status;
     __weak WiimoteNetSettingsViewController* weak_vc = m_vc;
@@ -82,13 +61,11 @@ private:
 @implementation WiimoteNetSettingsViewController
 {
   std::unique_ptr<WiimoteNetSettingsObserver> _observer;
-  std::vector<DiscoveredHost> _discoveredHosts;
   BOOL _isConnected;
   NSString* _connectedIp;
   std::array<WiimoteNet::SlotStatusPayload, WiimoteNet::MAX_SLOTS> _slotStatuses;
 
   UISwitch* _enableSwitch;
-  UISwitch* _autoDiscoverSwitch;
   UISwitch* _speakerSwitch;
   UITextField* _hostField;
   UITextField* _portField;
@@ -110,12 +87,6 @@ private:
                     action:@selector(onEnableChanged:)
           forControlEvents:UIControlEventValueChanged];
 
-  _autoDiscoverSwitch = [[UISwitch alloc] init];
-  _autoDiscoverSwitch.on = Config::Get(Config::MAIN_WIIMOTE_NET_AUTO_DISCOVER);
-  [_autoDiscoverSwitch addTarget:self
-                          action:@selector(onAutoDiscoverChanged:)
-                forControlEvents:UIControlEventValueChanged];
-
   _speakerSwitch = [[UISwitch alloc] init];
   _speakerSwitch.on = Config::Get(Config::MAIN_WIIMOTE_ENABLE_SPEAKER);
   [_speakerSwitch addTarget:self
@@ -124,7 +95,7 @@ private:
 
   _hostField = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, 180, 30)];
   _hostField.textAlignment = NSTextAlignmentRight;
-  _hostField.placeholder = @"Auto (LAN IP)";
+  _hostField.placeholder = @"192.168.1.x";
   _hostField.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
   _hostField.returnKeyType = UIReturnKeyDone;
   _hostField.delegate = self;
@@ -139,6 +110,8 @@ private:
 
   _observer = std::make_unique<WiimoteNetSettingsObserver>(self);
   WiimoteReal::RegisterWiimoteNetObserver(_observer.get());
+  WiimoteReal::Initialize(::Wiimote::InitializeMode::DO_NOT_WAIT_FOR_WIIMOTES);
+  WiimoteReal::Refresh();
 }
 
 - (void)dealloc
@@ -149,6 +122,7 @@ private:
 
 - (void)onEnableChanged:(UISwitch*)sender
 {
+  [self saveHostAndPort];
   const bool enabled = sender.on;
   Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_NET_ENABLED, enabled);
   Config::SetBaseOrCurrent(Config::MAIN_CONNECT_WIIMOTES_FOR_CONTROLLER_INTERFACE, enabled);
@@ -159,11 +133,6 @@ private:
   [self.tableView reloadData];
 }
 
-- (void)onAutoDiscoverChanged:(UISwitch*)sender
-{
-  Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_NET_AUTO_DISCOVER, (bool)sender.on);
-}
-
 - (void)onSpeakerChanged:(UISwitch*)sender
 {
   Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_ENABLE_SPEAKER, (bool)sender.on);
@@ -171,7 +140,8 @@ private:
 
 - (void)saveHostAndPort
 {
-  Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_NET_HOST, FoundationToCppString(_hostField.text ?: @""));
+  Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_NET_HOST,
+                           FoundationToCppString(_hostField.text ?: @""));
   const int port = [_portField.text intValue];
   if (port >= 1024 && port <= 65535)
     Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_NET_PORT, port);
@@ -190,36 +160,11 @@ private:
   [self saveHostAndPort];
 }
 
-- (void)handleDiscoveryHost:(NSString*)ip
-                       name:(NSString*)name
-                    tcpPort:(uint16_t)port
-                   slotMask:(uint8_t)mask
-{
-  const std::string ip_cpp = FoundationToCppString(ip);
-  const std::string name_cpp = FoundationToCppString(name);
-  bool updated = false;
-  for (auto& h : _discoveredHosts)
-  {
-    if (h.ip == ip_cpp)
-    {
-      h.name = name_cpp;
-      h.tcp_port = port;
-      h.slot_mask = mask;
-      updated = true;
-      break;
-    }
-  }
-  if (!updated)
-    _discoveredHosts.push_back(DiscoveredHost{ip_cpp, name_cpp, port, mask});
-  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1]
-                withRowAnimation:UITableViewRowAnimationNone];
-}
-
 - (void)handleConnectionState:(BOOL)connected hostIp:(NSString*)ip
 {
   _isConnected = connected;
   _connectedIp = ip;
-  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:2]
+  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1]
                 withRowAnimation:UITableViewRowAnimationNone];
 }
 
@@ -227,7 +172,7 @@ private:
 {
   if (slot < WiimoteNet::MAX_SLOTS)
     _slotStatuses[slot] = status;
-  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:2]
+  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1]
                 withRowAnimation:UITableViewRowAnimationNone];
 }
 
@@ -235,7 +180,7 @@ private:
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView*)tableView
 {
-  return 3;
+  return 2;
 }
 
 - (NSString*)tableView:(UITableView*)tableView titleForHeaderInSection:(NSInteger)section
@@ -245,8 +190,6 @@ private:
   case 0:
     return @"Connection Settings";
   case 1:
-    return @"Discovered Bridges (LAN)";
-  case 2:
     return @"Bridge Status & Wii Remotes";
   default:
     return nil;
@@ -257,8 +200,8 @@ private:
 {
   if (section == 0)
   {
-    return @"Enable WiimoteNet and select the 'Wii Remote with MotionPlus Pointing' profile under "
-           @"an Emulated Wii Remote port for full MotionPlus pointer support.";
+    return @"Enter the Host IP shown in WiimoteNetBridge, enable WiimoteNet, and select the "
+           @"'Wii Remote with MotionPlus Pointing' profile under an Emulated Wii Remote port.";
   }
   return nil;
 }
@@ -268,10 +211,8 @@ private:
   switch (section)
   {
   case 0:
-    return 5;
+    return 4;
   case 1:
-    return _discoveredHosts.empty() ? 1 : static_cast<NSInteger>(_discoveredHosts.size());
-  case 2:
     return 5;  // 1 connection status row + 4 Wii Remote slot rows
   default:
     return 0;
@@ -283,10 +224,10 @@ private:
 {
   UITableViewCell* cell =
       [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+  cell.selectionStyle = UITableViewCellSelectionStyleNone;
 
   if (indexPath.section == 0)
   {
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
     switch (indexPath.row)
     {
     case 0:
@@ -294,18 +235,14 @@ private:
       cell.accessoryView = _enableSwitch;
       break;
     case 1:
-      cell.textLabel.text = @"Auto-Discover on LAN";
-      cell.accessoryView = _autoDiscoverSwitch;
-      break;
-    case 2:
       cell.textLabel.text = @"Host IP";
       cell.accessoryView = _hostField;
       break;
-    case 3:
+    case 2:
       cell.textLabel.text = @"TCP Port";
       cell.accessoryView = _portField;
       break;
-    case 4:
+    case 3:
       cell.textLabel.text = @"Speaker Audio (Opt-In)";
       cell.accessoryView = _speakerSwitch;
       break;
@@ -313,28 +250,6 @@ private:
   }
   else if (indexPath.section == 1)
   {
-    if (_discoveredHosts.empty())
-    {
-      cell.textLabel.text = @"Scanning for bridges...";
-      cell.textLabel.textColor = [UIColor secondaryLabelColor];
-      cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    }
-    else
-    {
-      const auto& h = _discoveredHosts[static_cast<size_t>(indexPath.row)];
-      const std::string& label = h.name.empty() ? h.ip : h.name;
-      cell.textLabel.text = CppToFoundationString(label);
-      int count = 0;
-      for (int i = 0; i < 4; ++i)
-        if (h.slot_mask & (1u << i))
-          ++count;
-      cell.detailTextLabel.text =
-          [NSString stringWithFormat:@"%@:%u (%d remotes)", CppToFoundationString(h.ip), h.tcp_port, count];
-    }
-  }
-  else if (indexPath.section == 2)
-  {
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
     if (indexPath.row == 0)
     {
       cell.textLabel.text = @"Bridge Connection";
@@ -363,18 +278,6 @@ private:
   }
 
   return cell;
-}
-
-- (void)tableView:(UITableView*)tableView didSelectRowAtIndexPath:(NSIndexPath*)indexPath
-{
-  [tableView deselectRowAtIndexPath:indexPath animated:YES];
-  if (indexPath.section == 1 && !_discoveredHosts.empty())
-  {
-    const auto& h = _discoveredHosts[static_cast<size_t>(indexPath.row)];
-    _hostField.text = CppToFoundationString(h.ip);
-    _portField.text = [NSString stringWithFormat:@"%u", h.tcp_port];
-    [self saveHostAndPort];
-  }
 }
 
 @end

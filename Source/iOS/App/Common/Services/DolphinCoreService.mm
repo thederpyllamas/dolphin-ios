@@ -10,6 +10,7 @@
 #import "Core/DolphinAnalytics.h"
 #import "Core/HW/GCPad.h"
 #import "Core/HW/Wiimote.h"
+#import "Core/HW/WiimoteReal/WiimoteReal.h"
 #import "Core/System.h"
 
 #import "Common/FileUtil.h"
@@ -68,6 +69,12 @@
   wsi.type = WindowSystemType::iOS;
   
   UICommon::InitControllers(wsi);
+
+  if (Config::Get(Config::MAIN_WIIMOTE_NET_ENABLED))
+  {
+    WiimoteReal::Initialize(::Wiimote::InitializeMode::DO_NOT_WAIT_FOR_WIIMOTES);
+    WiimoteReal::Refresh();
+  }
   
   // This technically doesn't send any reports since we disabled analytics...
   // However, it initializes DolphinAnalytics, which we need to do before starting any Wii games.

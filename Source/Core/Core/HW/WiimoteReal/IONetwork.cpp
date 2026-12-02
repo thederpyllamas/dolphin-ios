@@ -1,4 +1,4 @@
-﻿// Copyright 2026 WiimoteNetBridge Contributors
+// Copyright 2026 WiimoteNetBridge Contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "Core/HW/WiimoteReal/IONetwork.h"
@@ -28,13 +28,6 @@ namespace
 {
 std::mutex s_observer_mutex;
 std::vector<IWiimoteNetObserver*> s_observers;
-
-void NotifyDiscovery(const std::string& ip, const ::WiimoteNet::DiscoveryBeacon& beacon)
-{
-  std::lock_guard lk(s_observer_mutex);
-  for (auto* obs : s_observers)
-    obs->OnDiscoveryHostFound(ip, beacon);
-}
 
 void NotifyConnState(bool connected, const std::string& ip)
 {
@@ -390,46 +383,6 @@ private:
       m_active_slots[slot]->PushIncomingReport(pkt.report, pkt.report_len);
   }
 
-  std::string WaitForDiscoveryBeacon()
-  {
-    int fd = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (fd < 0)
-      return {};
-
-    int reuse = 1;
-    ::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    sockaddr_in bind_addr{};
-    bind_addr.sin_family = AF_INET;
-    bind_addr.sin_addr.s_addr = INADDR_ANY;
-    bind_addr.sin_port = htons(::WiimoteNet::DEFAULT_DISCOVERY_PORT);
-    if (::bind(fd, reinterpret_cast<const sockaddr*>(&bind_addr), sizeof(bind_addr)) != 0)
-    {
-      ::close(fd);
-      return {};
-    }
-
-    pollfd pfd{fd, POLLIN, 0};
-    std::string found_ip;
-    if (::poll(&pfd, 1, 500) > 0 && (pfd.revents & POLLIN))
-    {
-      ::WiimoteNet::DiscoveryBeacon beacon{};
-      sockaddr_in from{};
-      socklen_t from_len = sizeof(from);
-      if (::recvfrom(fd, &beacon, sizeof(beacon), 0, reinterpret_cast<sockaddr*>(&from),
-                     &from_len) == sizeof(beacon) &&
-          beacon.magic == ::WiimoteNet::PROTOCOL_MAGIC)
-      {
-        char ip[INET_ADDRSTRLEN] = {};
-        ::inet_ntop(AF_INET, &from.sin_addr, ip, sizeof(ip));
-        found_ip = ip;
-        m_udp_port = beacon.udp_data_port;
-        NotifyDiscovery(found_ip, beacon);
-      }
-    }
-    ::close(fd);
-    return found_ip;
-  }
-
   void ThreadFunc()
   {
     Common::SetCurrentThreadName("WiimoteNet Transport");
@@ -439,10 +392,8 @@ private:
     {
       if (!m_connected.load())
       {
-        std::string host = Config::Get(Config::MAIN_WIIMOTE_NET_HOST);
-        uint16_t port = static_cast<uint16_t>(Config::Get(Config::MAIN_WIIMOTE_NET_PORT));
-        if (host.empty() && Config::Get(Config::MAIN_WIIMOTE_NET_AUTO_DISCOVER))
-          host = WaitForDiscoveryBeacon();
+        const std::string host = Config::Get(Config::MAIN_WIIMOTE_NET_HOST);
+        const uint16_t port = static_cast<uint16_t>(Config::Get(Config::MAIN_WIIMOTE_NET_PORT));
 
         if (!host.empty() && TryConnect(host, port))
         {
