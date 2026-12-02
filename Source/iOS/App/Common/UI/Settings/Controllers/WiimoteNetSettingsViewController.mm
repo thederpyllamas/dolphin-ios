@@ -322,7 +322,8 @@ private:
     else
     {
       const auto& h = _discoveredHosts[static_cast<size_t>(indexPath.row)];
-      cell.textLabel.text = CppToFoundationString(h.name.empty() ? h.ip : h.name);
+      const std::string& label = h.name.empty() ? h.ip : h.name;
+      cell.textLabel.text = CppToFoundationString(label);
       int count = 0;
       for (int i = 0; i < 4; ++i)
         if (h.slot_mask & (1u << i))
